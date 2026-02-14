@@ -13,6 +13,8 @@ import './config/passport.js'; // Initialize passport config (env already loaded
 const app = express();
 
 // CORS Configuration - Allow multiple origins
+// In production we often deploy to Vercel; allow both the specific
+// frontend URL (FRONTEND_URL) and any Vercel frontend origin.
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:5174',
@@ -25,12 +27,18 @@ app.use(cors({
   origin: function(origin, callback) {
     // Allow requests with no origin (like mobile apps, curl, postman)
     if (!origin) return callback(null, true);
-    
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
+
+    // Explicit allow for configured origins
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
     }
+
+    // Allow any Vercel-hosted frontend (e.g. https://*.vercel.app)
+    if (/^https:\/\/.*\.vercel\.app$/.test(origin)) {
+      return callback(null, true);
+    }
+
+    callback(new Error('Not allowed by CORS'));
   },
   credentials: true, // Allow cookies to be sent
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
